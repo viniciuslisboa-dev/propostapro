@@ -35,10 +35,12 @@ Quem vende serviço costuma montar proposta no Word, perder o controle de quem r
 
 ## Estrutura do código
 
-```
+~~~
 index.html        # telas do sistema
+css/app.css       # estilos
 js/auth.js        # login, cadastro e sessão (Supabase)
-js/app.js         # propostas, perfil e geração de PDF
+js/app.js         # propostas, perfil e navegação
+js/documento.js   # montagem do documento e do PDF da proposta
 js/clientes.js    # carteira de clientes
 js/relatorios.js  # métricas e gráficos
 js/templates.js   # modelos de escopo
@@ -48,13 +50,13 @@ js/idiomas.js     # traduções PT, EN e ES
 js/tema.js        # modo claro e escuro
 js/legal.js       # termos e avisos
 js/animacao.js    # tutorial e assistente
-```
+~~~
 
 ## Como rodar
 
 1. Clone o repositório.
-2. Abra o `index.html` no navegador (ou publique a pasta na Netlify).
-3. Para usar o seu próprio banco, troque a URL e a chave pública (anon) do Supabase em `js/auth.js`.
+2. Abra o index.html no navegador (ou publique a pasta na Netlify).
+3. Para usar o seu próprio banco, troque a URL e a chave pública (anon) do Supabase em js/auth.js.
 
 ## Próximos passos
 
@@ -64,4 +66,4 @@ js/animacao.js    # tutorial e assistente
 
 ## Autor
 
-**Vinícius Lisboa** · [LinkedIn](https://www.linkedin.com/in/vinicius-lisboa-a5435344a/) · vinicius.lisboa.dev@gmail.com
+**Vinícius Lisboa** · [LinkedIn](https://www.linkedin.com/in/vinicius-lisboa-a5435344a/) · [GitHub](https://github.com/viniciuslisboa-dev) · vinicius.lisboa.dev@gmail.com
