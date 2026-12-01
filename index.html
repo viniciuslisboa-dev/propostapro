@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>PropostaPro | Gestão Comercial & Emissão de Propostas</title>
+  <meta name="description" content="Crie propostas comerciais profissionais em PDF em poucos minutos, controle seus clientes e acompanhe suas vendas. Comece grátis.">
+
+  <!-- Compartilhamento (WhatsApp, redes sociais) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PropostaPro | Gerador de Propostas Comerciais">
+  <meta property="og:description" content="Crie propostas comerciais profissionais em PDF em poucos minutos, controle seus clientes e acompanhe suas vendas. Comece grátis.">
+  <meta name="theme-color" content="#0f172a">
+
+  <!-- Ícone da aba do navegador -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3EP%3C/text%3E%3C/svg%3E">
+
+  <!-- Fontes: Inter (aplicativo), Manrope e Cormorant Garamond (documento da proposta) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], serifa: ['"Cormorant Garamond"', 'Georgia', 'serif'] },
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-slate-900 min-h-screen text-slate-800 antialiased flex flex-col">
+
+  <!-- ===================== TELA DE AUTENTICAÇÃO ===================== -->
+  <div id="telaLoginContainer" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 border border-slate-100 relative space-y-6 my-auto">
+
+      <div class="flex items-center justify-between">
+        <span></span>
+        <div class="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200">
+          <select id="selectIdioma" onchange="mudarIdioma(this.value)" class="bg-transparent text-xs font-semibold text-slate-600 focus:outline-none cursor-pointer px-1">
+            <option value="pt">PT-BR</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center font-extrabold text-white text-xl mx-auto shadow-lg shadow-indigo-500/20">
+          P
+        </div>
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">PropostaPro</h2>
+        <p id="txtSubtitulo" class="text-xs text-slate-500">Acesse sua conta para gerenciar suas propostas comerciais</p>
+      </div>
+
+      <div id="boxFeedback" class="hidden p-3 rounded-xl text-xs font-medium text-center border"></div>
+
+      <form id="formAuth" onsubmit="processarAutenticacao(event)" class="space-y-4" autocomplete="on">
+        <div>
+          <label id="lblEmail" for="email" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="username email" placeholder="seu@email.com" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm text-slate-900" required>
+        </div>
+
+        <div>
+          <label id="lblSenha" for="password" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Senha</label>
+          <div class="relative">
+            <input id="password" name="password" type="password" autocomplete="current-password" oninput="avaliarForcaSenha(this.value)" placeholder="••••••••" class="w-full pl-4 pr-16 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm text-slate-900" required>
+            <button type="button" onclick="alternarVisibilidadeSenha()" class="absolute right-3 top-3.5 text-slate-400 hover:text-slate-600 text-xs focus:outline-none">
+              Exibir
+            </button>
+          </div>
+        </div>
+
+        <div id="painelForcaSenha" class="hidden space-y-2 pt-1">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="txtForcaLabel" class="font-semibold text-slate-500">Força da Senha:</span>
+            <span id="txtForcaStatus" class="font-bold text-slate-400">Insira caracteres</span>
+          </div>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden flex">
+            <div id="barForca1" class="w-1/3 h-full bg-slate-200 transition-all"></div>
+            <div id="barForca2" class="w-1/3 h-full bg-slate-200 transition-all border-l border-white"></div>
+            <div id="barForca3" class="w-1/3 h-full bg-slate-200 transition-all border-l border-white"></div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-2">
+          <button id="btnPrincipal" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition text-sm shadow-md flex justify-center items-center gap-2">
+            <span id="txtBtnEntrar">Entrar</span>
+          </button>
+          <button id="btnAlternarModo" type="button" onclick="alternarModoAuth()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-xl transition text-sm">
+            <span id="txtBtnCriarConta">Criar Nova Conta</span>
+          </button>
+          <button type="button" onclick="entrarModoTeste()" class="w-full py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-semibold rounded-xl transition text-xs flex justify-center items-center gap-1.5">
+            <span id="txtBtnTeste">Testar sem cadastro (Modo de Demonstração)</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== APLICAÇÃO PRINCIPAL ===================== -->
+  <div id="telaDashboardPrincipal" class="hidden flex-col min-h-screen flex-1 bg-slate-50">
+
+    <!-- MENU LATERAL (computador) -->
+    <aside id="menuLateral" aria-label="Menu principal">
+      <div class="flex items-center gap-3 px-2 mb-6">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center font-bold text-white shadow-md shadow-indigo-500/20">P</div>
+        <div class="min-w-0">
+          <p class="text-base font-bold leading-none text-white tracking-tight">PropostaPro</p>
+          <p class="text-[11px] text-slate-400 mt-1">Gestão Comercial & Fechamento de Vendas</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="abrirEditorProposta()" class="mb-5 w-full flex items-center justify-center gap-2 bg-white text-slate-900 hover:bg-indigo-50 font-semibold text-sm py-2.5 rounded-xl transition shadow">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Nova proposta</span>
+      </button>
+
+      <nav class="space-y-1">
+        <button type="button" data-aba="propostas" onclick="alternarAba('propostas')" class="item-menu ativo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg>
+          <span>Propostas</span>
+        </button>
+        <button type="button" data-aba="clientes" onclick="alternarAba('clientes')" class="item-menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.6 3.5 5.4"/></svg>
+          <span>Clientes</span>
+        </button>
+        <button type="button" data-aba="relatorios" onclick="alternarAba('relatorios')" class="item-menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/></svg>
+          <span>Relatórios</span>
+        </button>
+        <button type="button" data-aba="templates" onclick="alternarAba('templates')" class="item-menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11"/></svg>
+          <span>Modelos</span>
+        </button>
+        <button type="button" data-aba="perfil" onclick="alternarAba('perfil')" class="item-menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.4-6 8-6s7 2 8 6"/></svg>
+          <span>Meu Perfil</span>
+        </button>
+        <button type="button" data-aba="planos" onclick="alternarAba('planos')" class="item-menu !text-amber-300 hover:!text-amber-200">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+          <span>Planos PRO</span>
+        </button>
+      </nav>
+
+      <div class="mt-auto space-y-3 pt-6">
+        <span id="statusSessaoBadge" class="inline-block text-[10px] font-medium px-2.5 py-1 bg-indigo-500/10 text-indigo-300 rounded-full border border-indigo-500/20">Sessão Ativa</span>
+        <div class="flex gap-2">
+          <button id="btnAlternarTema" data-botao-tema onclick="alternarTema()" class="flex-1 text-xs font-semibold px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700">Modo Escuro</button>
+          <select id="selectIdiomaTopo" onchange="mudarIdioma(this.value)" aria-label="Idioma" class="bg-slate-800 text-xs font-semibold text-slate-200 border border-slate-700 rounded-lg px-2 py-2 outline-none cursor-pointer">
+            <option value="pt">🇧🇷 PT</option>
+            <option value="en">🇺🇸 EN</option>
+            <option value="es">🇪🇸 ES</option>
+          </select>
+        </div>
+        <button onclick="executarLogout()" class="w-full text-xs font-semibold px-3 py-2 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition">Sair</button>
+      </div>
+    </aside>
+
+    <div id="areaConteudo" class="flex flex-col flex-1 min-h-screen">
+
+      <!-- TOPO (celular) -->
+      <header id="topoCelular" class="bg-slate-900 text-white sticky top-0 z-40 shadow-sm" style="padding-top: env(safe-area-inset-top);">
+        <div class="flex items-center gap-3 px-4 h-14">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center font-bold text-white">P</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold leading-none">PropostaPro</p>
+            <p id="statusSessaoBadgeCelular" class="text-[10px] text-slate-400 mt-1 truncate">Sessão Ativa</p>
+          </div>
+          <button onclick="alternarAba('planos')" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">⚡ PRO</button>
+        </div>
+      </header>
+
+      <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 flex-1 w-full space-y-8">
+
+        <!-- ===================== ABA 1: PROPOSTAS ===================== -->
+        <div id="secaoPropostas" class="space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 class="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Propostas</h1>
+              <p class="text-sm text-slate-500">Crie, envie e acompanhe suas propostas comerciais.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="verExemploProposta()" class="text-sm font-semibold px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Ver exemplo</button>
+              <button type="button" onclick="abrirEditorProposta()" class="hidden lg:inline-flex items-center gap-2 text-sm font-semibold px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Nova proposta</span>
+              </button>
+            </div>
+          </div>
+
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+            <div class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Vendas Fechadas</p>
+              <h3 id="cardTotalAprovado" class="text-lg lg:text-xl font-bold text-emerald-600 mt-1">R$ 0,00</h3>
+            </div>
+            <div class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Em Negociação</p>
+              <h3 id="cardTotalPendente" class="text-lg lg:text-xl font-bold text-amber-600 mt-1">R$ 0,00</h3>
+            </div>
+            <div class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Registrado</p>
+              <h3 id="cardQtdPropostas" class="text-lg lg:text-xl font-bold text-indigo-600 mt-1">0</h3>
+            </div>
+            <div class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Taxa de Conversão</p>
+              <h3 id="cardTaxaConversao" class="text-lg lg:text-xl font-bold text-blue-600 mt-1">0%</h3>
+            </div>
+          </section>
+
+          <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-[1fr_14rem] gap-2">
+            <input id="campoBusca" type="search" autocomplete="off" placeholder="Buscar por cliente ou título..." oninput="filtrarPropostas()" class="campo">
+            <select id="filtroStatus" onchange="filtrarPropostas()" class="campo">
+              <option value="TODOS">Todos os Status</option>
+              <option value="Pendente">Em Negociação</option>
+              <option value="Aprovada">Aprovadas</option>
+              <option value="Recusada">Recusadas</option>
+            </select>
+          </div>
+
+          <div id="listaPropostas" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="bg-white p-12 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm xl:col-span-2">Carregando propostas...</div>
+          </div>
+        </div>
+
+        <!-- ===================== ABA 2: CLIENTES ===================== -->
+        <div id="secaoClientes" class="hidden space-y-6">
+          <div>
+            <h1 class="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Clientes</h1>
+            <p class="text-sm text-slate-500">Clientes cadastrados aparecem como sugestão automática ao criar novas propostas.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm lg:sticky lg:top-8">
+              <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-4 mb-5">Novo Cliente</h2>
+              <form id="formNovoCliente" onsubmit="cadastrarCliente(event)" class="space-y-4">
+                <div>
+                  <label class="rotulo" for="cliente_nome">Nome / Empresa</label>
+                  <input id="cliente_nome" type="text" autocomplete="off" placeholder="Ex: Tech Solutions Ltda" class="campo" required>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="rotulo" for="cliente_email">E-mail de Contato</label>
+                    <input id="cliente_email" type="email" autocomplete="off" placeholder="contato@empresa.com" class="campo">
+                  </div>
+                  <div>
+                    <label class="rotulo" for="cliente_telefone">Telefone / WhatsApp</label>
+                    <input id="cliente_telefone" type="tel" autocomplete="off" oninput="aplicarMascaraTelefone(this)" placeholder="(00) 00000-0000" class="campo">
+                  </div>
+                </div>
+                <div>
+                  <label class="rotulo" for="cliente_documento">CNPJ / CPF</label>
+                  <input id="cliente_documento" type="text" autocomplete="off" placeholder="Opcional" class="campo">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition text-sm shadow-sm">Salvar Cliente</button>
+              </form>
+            </section>
+
+            <section class="lg:col-span-7 space-y-3">
+              <input id="buscaClientes" type="search" autocomplete="off" placeholder="Buscar cliente..." oninput="renderizarClientes()" class="campo bg-white">
+              <div id="listaClientesContainer" class="space-y-3">
+                <div class="bg-white p-12 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm">Nenhum cliente cadastrado ainda.</div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ===================== ABA 3: RELATÓRIOS ===================== -->
+        <div id="secaoRelatorios" class="hidden space-y-6">
+          <div>
+            <h1 class="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Relatórios</h1>
+            <p class="text-sm text-slate-500">Métricas atualizadas automaticamente com base em suas propostas registradas.</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200">
+                <p class="text-xs font-semibold text-slate-400 uppercase">Ticket Médio por Venda</p>
+                <h3 id="relatorioTicketMedio" class="text-2xl font-bold text-indigo-600 mt-2">R$ 0,00</h3>
+              </div>
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200">
+                <p class="text-xs font-semibold text-slate-400 uppercase">Taxa de Conversão Real</p>
+                <h3 id="relatorioTaxaConversao" class="text-2xl font-bold text-emerald-600 mt-2">0%</h3>
+              </div>
+              <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200">
+                <p class="text-xs font-semibold text-slate-400 uppercase">Total Fechado em Vendas</p>
+                <h3 id="relatorioTotalVendas" class="text-2xl font-bold text-blue-600 mt-2">R$ 0,00</h3>
+              </div>
+            </div>
+            <div class="pt-4 border-t border-slate-100">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Propostas por Status</h3>
+              <div class="h-64 relative">
+                <canvas id="graficoFaturamento"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== ABA 4: MODELOS DE ESCOPO ===================== -->
+        <div id="secaoTemplates" class="hidden space-y-6">
+          <div>
+            <h1 class="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Modelos de escopo</h1>
+            <p class="text-sm text-slate-500">Modelos salvos aparecem como atalho rápido no momento de criar propostas.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm lg:sticky lg:top-8">
+              <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-4 mb-5">Novo Modelo de Escopo</h2>
+              <form id="formNovoTemplate" onsubmit="cadastrarTemplate(event)" class="space-y-4">
+                <div>
+                  <label class="rotulo" for="template_titulo">Título do Serviço / Pacote</label>
+                  <input id="template_titulo" type="text" autocomplete="off" placeholder="Ex: Criação de E-commerce" class="campo" required>
+                </div>
+                <div>
+                  <label class="rotulo" for="template_texto">Texto Padrão do Escopo</label>
+                  <textarea id="template_texto" rows="6" placeholder="- Layout Responsivo&#10;- Meios de Pagamento&#10;- Treinamento" class="campo" required></textarea>
+                  <p class="dica">Comece cada linha com "-" para virar um item com marcador no PDF.</p>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition text-sm shadow-sm">Salvar Modelo</button>
+              </form>
+            </section>
+            <section class="lg:col-span-7">
+              <div id="listaTemplatesContainer" class="space-y-3">
+                <div class="bg-white p-12 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm">Nenhum modelo cadastrado.</div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ===================== ABA 5: PLANOS ===================== -->
+        <div id="secaoPlanos" class="hidden space-y-8">
+          <div class="text-center max-w-2xl mx-auto space-y-3">
+            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full uppercase tracking-wider">Monetização & Upgrade</span>
+            <h2 class="text-2xl lg:text-3xl font-extrabold text-slate-900">Escolha o plano ideal para alavancar seu negócio</h2>
+            <p class="text-sm text-slate-500">Crie propostas ilimitadas, remova marcas d'água e passe autoridade total para seus clientes.</p>
+            <p id="infoValidadePro" class="hidden text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 inline-block"></p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6 flex flex-col justify-between">
+              <div class="space-y-4">
+                <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full uppercase">Demonstração</span>
+                <h3 class="text-xl font-bold text-slate-900">Gratuito</h3>
+                <p class="text-3xl font-extrabold text-slate-900">R$ 0 <span class="text-xs font-normal text-slate-500">/ sempre</span></p>
+                <ul class="space-y-2.5 text-xs text-slate-600 pt-2 border-t border-slate-100">
+                  <li class="flex items-center gap-2">✓ Até 3 Propostas salvas</li>
+                  <li class="flex items-center gap-2">✓ Até 5 Clientes cadastrados</li>
+                  <li class="flex items-center gap-2">✓ Documento completo com itens, condições e Pix</li>
+                  <li class="flex items-center gap-2 text-slate-400">✕ Marca d'água no PDF</li>
+                </ul>
+              </div>
+              <button id="btnPlanoGratuito" disabled class="w-full py-3 bg-slate-100 text-slate-400 font-semibold rounded-xl text-sm">Plano Atual</button>
+            </div>
+
+            <div class="bg-slate-900 text-white p-6 rounded-3xl border-2 border-indigo-500 shadow-xl space-y-6 flex flex-col justify-between relative overflow-hidden">
+              <div class="absolute top-3 right-3 bg-indigo-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">Mais Popular</div>
+              <div class="space-y-4">
+                <span class="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-full uppercase">Profissional</span>
+                <h3 class="text-xl font-bold text-white">Plano PRO</h3>
+                <p class="text-3xl font-extrabold text-white">R$ 29,90 <span class="text-xs font-normal text-slate-400">/ mês</span></p>
+                <ul class="space-y-2.5 text-xs text-slate-300 pt-2 border-t border-slate-800">
+                  <li class="flex items-center gap-2">✓ Propostas Ilimitadas</li>
+                  <li class="flex items-center gap-2">✓ Logotipo da sua Empresa no PDF</li>
+                  <li class="flex items-center gap-2">✓ Sem marca d'água no documento</li>
+                  <li class="flex items-center gap-2">✓ Cadastro Ilimitado de Clientes</li>
+                </ul>
+              </div>
+              <button onclick="abrirModalCheckout('Plano PRO', '29.90')" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-indigo-600/30">Assinar Agora via Pix</button>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6 flex flex-col justify-between">
+              <div class="space-y-4">
+                <span class="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1 rounded-full uppercase">Anual / Equipes</span>
+                <h3 class="text-xl font-bold text-slate-900">Anual PRO</h3>
+                <p class="text-3xl font-extrabold text-slate-900">R$ 239,00 <span class="text-xs font-normal text-slate-500">/ ano</span></p>
+                <ul class="space-y-2.5 text-xs text-slate-600 pt-2 border-t border-slate-100">
+                  <li class="flex items-center gap-2">✓ Todos os benefícios do Plano PRO</li>
+                  <li class="flex items-center gap-2">✓ 2 Meses Grátis em relação ao mensal</li>
+                  <li class="flex items-center gap-2">✓ Suporte Prioritário no WhatsApp</li>
+                </ul>
+              </div>
+              <button onclick="abrirModalCheckout('Plano Anual PRO', '239.00')" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition">Assinar Plano Anual</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== ABA 6: PERFIL COMERCIAL ===================== -->
+        <div id="secaoPerfil" class="hidden space-y-6">
+          <div>
+            <h1 class="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Perfil Comercial</h1>
+            <p class="text-sm text-slate-500">Estes dados e o logotipo serão incluídos nas suas propostas e arquivos PDF.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <form id="formPerfil" class="lg:col-span-7 bg-white p-6 lg:p-8 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
+              <div class="flex items-center gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <div id="previewLogoContainer" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                  <span class="text-xs text-slate-400">Sem Logo</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <label class="rotulo" for="upload_logo">Logotipo da Empresa</label>
+                  <input id="upload_logo" type="file" accept="image/*" class="text-xs text-slate-500 w-full">
+                  <p class="dica">O logotipo aparece no PDF no plano PRO.</p>
+                </div>
+              </div>
+              <div>
+                <label class="rotulo" for="perfil_nome">Nome Comercial / Razão Social</label>
+                <input id="perfil_nome" name="nome_comercial_empresa" type="text" autocomplete="organization" class="campo" required>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="rotulo" for="perfil_documento">CNPJ / CPF</label>
+                  <input id="perfil_documento" name="documento_fiscal" type="text" autocomplete="off" class="campo">
+                </div>
+                <div>
+                  <label class="rotulo" for="perfil_telefone">Telefone / WhatsApp</label>
+                  <input id="perfil_telefone" name="telefone_contato" type="tel" autocomplete="off" oninput="aplicarMascaraTelefone(this)" placeholder="(00) 90000-0000" class="campo">
+                </div>
+                <div>
+                  <label class="rotulo" for="perfil_email">E-mail de Contato</label>
+                  <input id="perfil_email" type="email" autocomplete="email" placeholder="contato@suaempresa.com" class="campo">
+                </div>
+                <div>
+                  <label class="rotulo" for="perfil_cidade">Cidade / UF</label>
+                  <input id="perfil_cidade" type="text" autocomplete="address-level2" placeholder="Ex: São Luís - MA" class="campo">
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="rotulo" for="perfil_pix_tipo">Tipo da chave Pix</label>
+                  <select id="perfil_pix_tipo" class="campo">
+                    <option value="">Escolha...</option>
+                    <option value="telefone">Telefone</option>
+                    <option value="cpf">CPF</option>
+                    <option value="cnpj">CNPJ</option>
+                    <option value="email">E-mail</option>
+                    <option value="aleatoria">Chave aleatória</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="rotulo" for="perfil_pix">Chave Pix para Pagamento</label>
+                  <input id="perfil_pix" name="chave_pix_custom" type="text" autocomplete="off" class="campo">
+                </div>
+              </div>
+              <p class="dica -mt-2">Com o tipo da chave informado, o PDF ganha um QR Code Pix com o valor certo para o cliente pagar.</p>
+              <div>
+                <span class="rotulo">Cor do documento</span>
+                <div id="seletorCorDocumento" class="flex flex-wrap gap-3 pt-1"></div>
+              </div>
+              <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm transition">Salvar Alterações</button>
+            </form>
+
+            <aside class="lg:col-span-5 lg:sticky lg:top-8 space-y-3">
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-bold text-slate-800">Como o seu PDF vai ficar</p>
+                <button type="button" onclick="verExemploProposta()" class="text-xs font-semibold text-indigo-600 hover:underline">Abrir maior</button>
+              </div>
+              <div id="previaPerfil" class="rounded-2xl bg-slate-200/70 border border-slate-200 p-4 max-h-[560px] overflow-hidden"></div>
+            </aside>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- BARRA INFERIOR (celular) -->
+    <nav id="barraInferior" aria-label="Menu principal">
+      <button type="button" data-aba="propostas" onclick="alternarAba('propostas')" class="item-barra ativo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg>
+        <span>Propostas</span>
+      </button>
+      <button type="button" data-aba="clientes" onclick="alternarAba('clientes')" class="item-barra">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.6 3.5 5.4"/></svg>
+        <span>Clientes</span>
+      </button>
+      <button type="button" onclick="abrirEditorProposta()" class="botao-nova-central" aria-label="Nova proposta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button type="button" data-aba="relatorios" onclick="alternarAba('relatorios')" class="item-barra">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/></svg>
+        <span>Relatórios</span>
+      </button>
+      <button type="button" data-aba="mais" onclick="abrirFolhaMais()" class="item-barra">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        <span>Mais</span>
+      </button>
+    </nav>
+
+    <!-- FOLHA "MAIS" (celular) -->
+    <div id="folhaMais" class="hidden" role="dialog" aria-modal="true">
+      <div class="fundo" onclick="fecharFolhaMais()"></div>
+      <div class="folha bg-white">
+        <div class="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mb-4"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="fecharFolhaMais(); alternarAba('templates')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+            <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11"/></svg>
+            <span>Modelos</span>
+          </button>
+          <button type="button" onclick="fecharFolhaMais(); alternarAba('perfil')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+            <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.4-6 8-6s7 2 8 6"/></svg>
+            <span>Meu Perfil</span>
+          </button>
+          <button type="button" onclick="fecharFolhaMais(); alternarAba('planos')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-700">
+            <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+            <span>Planos PRO</span>
+          </button>
+        </div>
+        <div class="mt-4 space-y-2">
+          <div class="flex gap-2">
+            <button data-botao-tema onclick="alternarTema()" class="flex-1 text-sm font-semibold px-3 py-3 rounded-xl bg-slate-100 text-slate-700">Modo Escuro</button>
+            <select id="selectIdiomaCelular" onchange="mudarIdioma(this.value)" aria-label="Idioma" class="text-sm font-semibold px-3 py-3 rounded-xl bg-slate-100 text-slate-700 border-0 outline-none">
+              <option value="pt">🇧🇷 PT</option>
+              <option value="en">🇺🇸 EN</option>
+              <option value="es">🇪🇸 ES</option>
+            </select>
+          </div>
+          <button onclick="executarLogout()" class="w-full text-sm font-semibold px-3 py-3 rounded-xl bg-rose-50 text-rose-600">Sair</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== EDITOR DE PROPOSTA (criar e editar) ===================== -->
+  <div id="modalEditor" class="fixed inset-0 z-50 hidden bg-white" role="dialog" aria-modal="true" aria-labelledby="tituloEditor">
+    <div class="painel-editor">
+      <div class="flex items-center gap-3 px-4 lg:px-6 h-14 border-b border-slate-200 bg-white shrink-0" style="padding-top: env(safe-area-inset-top);">
+        <button type="button" onclick="fecharEditorProposta()" class="w-9 h-9 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <h2 id="tituloEditor" class="text-base font-bold text-slate-900 flex-1 truncate">Nova proposta</h2>
+        <div class="abas-editor alternador" role="tablist">
+          <button type="button" id="abaEditorForm" class="ativo" onclick="mostrarAbaEditor('form')">Editar</button>
+          <button type="button" id="abaEditorPrevia" onclick="mostrarAbaEditor('previa')">Visualizar</button>
+        </div>
+      </div>
+
+      <div class="corpo-editor">
+        <div class="coluna-form">
+          <form id="formEditor" class="p-4 lg:p-6 space-y-7 max-w-2xl mx-auto" autocomplete="off" novalidate>
+            <input type="hidden" id="ed_id">
+
+            <fieldset class="space-y-4">
+              <legend class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center">1</span> Cliente</legend>
+              <div>
+                <label class="rotulo" for="ed_cliente">Cliente / Empresa</label>
+                <input id="ed_cliente" list="listaClientesSugestao" type="text" placeholder="Selecione ou digite o nome" class="campo" required>
+                <datalist id="listaClientesSugestao"></datalist>
+                <p class="dica">Se o cliente estiver cadastrado, o contato é preenchido sozinho.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="rotulo" for="ed_cliente_email">E-mail do cliente</label>
+                  <input id="ed_cliente_email" type="email" placeholder="Opcional" class="campo">
+                </div>
+                <div>
+                  <label class="rotulo" for="ed_cliente_telefone">Telefone do cliente</label>
+                  <input id="ed_cliente_telefone" type="tel" oninput="aplicarMascaraTelefone(this)" placeholder="Opcional" class="campo">
+                </div>
+              </div>
+              <div>
+                <label class="rotulo" for="ed_cliente_documento">CNPJ / CPF do cliente</label>
+                <input id="ed_cliente_documento" type="text" placeholder="Opcional" class="campo">
+              </div>
+            </fieldset>
+
+            <fieldset class="space-y-4">
+              <legend class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center">2</span> Projeto</legend>
+              <div>
+                <label class="rotulo" for="ed_titulo">Título do Projeto</label>
+                <input id="ed_titulo" type="text" placeholder="Ex: Portal Corporativo" class="campo" required>
+              </div>
+              <div>
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                  <label class="rotulo !mb-0" for="ed_escopo">Escopo & Detalhes</label>
+                  <select id="selectInserirTemplate" onchange="inserirTemplateNoEscopo(this.value); this.value='';" class="text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg px-2 py-1 outline-none cursor-pointer max-w-[55%]">
+                    <option value="">Carregar Modelo...</option>
+                  </select>
+                </div>
+                <textarea id="ed_escopo" rows="6" placeholder="- Layout responsivo&#10;- Integração com banco de dados" class="campo"></textarea>
+                <p class="dica">Comece cada linha com "-" para virar um item com marcador no PDF.</p>
+              </div>
+            </fieldset>
+
+            <fieldset class="space-y-4">
+              <legend class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center">3</span> Itens e valores</legend>
+              <div class="hidden sm:grid linha-item text-[10px] font-bold uppercase tracking-wider text-slate-400 px-0.5">
+                <span>Descrição</span><span>Qtd.</span><span>Valor unitário</span><span></span>
+              </div>
+              <div id="ed_itens" class="space-y-3"></div>
+              <button type="button" onclick="adicionarItemEditor()" class="w-full border-2 border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 font-semibold text-sm py-2.5 rounded-xl transition">+ Adicionar item</button>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap items-end gap-3">
+                  <div class="flex-1 min-w-[140px]">
+                    <label class="rotulo" for="ed_desconto">Desconto</label>
+                    <input id="ed_desconto" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" class="campo bg-white">
+                  </div>
+                  <div class="alternador" id="ed_desconto_tipo">
+                    <button type="button" data-tipo="valor" class="ativo">R$</button>
+                    <button type="button" data-tipo="percentual">%</button>
+                  </div>
+                </div>
+                <div class="text-sm space-y-1 pt-2 border-t border-slate-200">
+                  <div class="flex justify-between text-slate-500"><span>Subtotal</span><span id="ed_resumo_subtotal">R$ 0,00</span></div>
+                  <div class="flex justify-between text-emerald-700"><span>Desconto</span><span id="ed_resumo_desconto">R$ 0,00</span></div>
+                  <div class="flex justify-between font-bold text-slate-900 text-base"><span>Total</span><span id="ed_resumo_total">R$ 0,00</span></div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="space-y-4">
+              <legend class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center">4</span> Condições</legend>
+              <div>
+                <label class="rotulo" for="ed_pagamento_tipo">Forma de pagamento</label>
+                <select id="ed_pagamento_tipo" class="campo">
+                  <option value="avista">À vista</option>
+                  <option value="50_50">50% na aprovação + 50% na entrega</option>
+                  <option value="entrada_parcelas">Entrada + parcelas</option>
+                  <option value="parcelado">Parcelado sem entrada</option>
+                  <option value="personalizado">Personalizado (escrever)</option>
+                </select>
+              </div>
+              <div id="ed_bloco_parcelas" class="grid grid-cols-2 gap-4 hidden">
+                <div id="ed_bloco_entrada">
+                  <label class="rotulo" for="ed_entrada_pct">Entrada (%)</label>
+                  <input id="ed_entrada_pct" type="number" min="1" max="99" value="30" class="campo">
+                </div>
+                <div>
+                  <label class="rotulo" for="ed_parcelas">Nº de parcelas</label>
+                  <input id="ed_parcelas" type="number" min="1" max="48" value="3" class="campo">
+                </div>
+              </div>
+              <div id="ed_bloco_texto_pagamento" class="hidden">
+                <label class="rotulo" for="ed_pagamento_texto">Como o cliente vai pagar</label>
+                <textarea id="ed_pagamento_texto" rows="2" placeholder="Ex: 3x no cartão ou boleto em 30 dias" class="campo"></textarea>
+              </div>
+              <p id="ed_pagamento_resumo" class="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2"></p>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="rotulo" for="ed_prazo">Prazo de entrega</label>
+                  <input id="ed_prazo" type="text" placeholder="Ex: 30 dias úteis" class="campo">
+                </div>
+                <div>
+                  <label class="rotulo" for="ed_validade">Validade (Dias)</label>
+                  <input id="ed_validade" type="number" min="1" max="365" value="15" class="campo">
+                </div>
+              </div>
+              <div>
+                <label class="rotulo" for="ed_observacoes">Observações</label>
+                <textarea id="ed_observacoes" rows="3" placeholder="Ex: Despesas de viagem por conta do cliente. Inclui 2 rodadas de ajustes." class="campo"></textarea>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+
+        <div id="ed_previa" class="coluna-previa p-4 lg:p-8"></div>
+      </div>
+
+      <div class="shrink-0 border-t border-slate-200 bg-white px-4 lg:px-6 py-3 flex items-center gap-3" style="padding-bottom: calc(.75rem + env(safe-area-inset-bottom));">
+        <div class="flex-1 min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total</p>
+          <p id="ed_total_rodape" class="text-lg font-bold text-slate-900 leading-tight truncate">R$ 0,00</p>
+        </div>
+        <button type="button" onclick="fecharEditorProposta()" class="hidden sm:inline-flex px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+        <button type="button" id="btnSalvarProposta" onclick="salvarPropostaEditor()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm disabled:opacity-60">Salvar proposta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== VISUALIZAR PROPOSTA ===================== -->
+  <div id="modalVisualizar" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-stretch lg:items-center justify-center lg:p-6 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white lg:rounded-2xl shadow-xl w-full lg:max-w-4xl flex flex-col max-h-full lg:max-h-[94vh] overflow-hidden">
+      <div class="flex items-center gap-2 px-4 lg:px-6 h-14 border-b border-slate-200 shrink-0" style="padding-top: env(safe-area-inset-top);">
+        <h3 class="text-base font-bold text-slate-900 flex-1 truncate">Pré-visualização da Proposta</h3>
+        <button onclick="fecharModal('modalVisualizar')" class="w-9 h-9 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div id="conteudoPreview" class="flex-1 overflow-y-auto bg-slate-200/70 p-3 sm:p-6"></div>
+      <div id="acoesPreview" class="shrink-0 border-t border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap justify-end gap-2" style="padding-bottom: calc(.75rem + env(safe-area-inset-bottom));">
+        <button id="btnEditarPreview" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Editar</button>
+        <button id="btnImprimirPreview" class="hidden sm:inline-flex px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Imprimir</button>
+        <button id="btnEnviarPreview" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">Enviar</button>
+        <button id="btnBaixarPdfModal" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm">Baixar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== EDITAR CLIENTE ===================== -->
+  <div id="modalCliente" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-end sm:items-center justify-center sm:p-4 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Editar cliente</h3>
+        <button onclick="fecharModal('modalCliente')" class="font-bold text-slate-400 hover:text-slate-600" aria-label="Fechar">✕</button>
+      </div>
+      <form id="formEditarCliente" onsubmit="salvarEdicaoCliente(event)" class="space-y-4">
+        <input type="hidden" id="mc_id">
+        <div>
+          <label class="rotulo" for="mc_nome">Nome / Empresa</label>
+          <input id="mc_nome" type="text" class="campo" required>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="rotulo" for="mc_email">E-mail de Contato</label>
+            <input id="mc_email" type="email" class="campo">
+          </div>
+          <div>
+            <label class="rotulo" for="mc_telefone">Telefone / WhatsApp</label>
+            <input id="mc_telefone" type="tel" oninput="aplicarMascaraTelefone(this)" class="campo">
+          </div>
+        </div>
+        <div>
+          <label class="rotulo" for="mc_documento">CNPJ / CPF</label>
+          <input id="mc_documento" type="text" class="campo">
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm">Salvar Alterações</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== EDITAR MODELO ===================== -->
+  <div id="modalTemplate" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-end sm:items-center justify-center sm:p-4 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Editar modelo</h3>
+        <button onclick="fecharModal('modalTemplate')" class="font-bold text-slate-400 hover:text-slate-600" aria-label="Fechar">✕</button>
+      </div>
+      <form id="formEditarTemplate" onsubmit="salvarEdicaoTemplate(event)" class="space-y-4">
+        <input type="hidden" id="mt_id">
+        <div>
+          <label class="rotulo" for="mt_titulo">Título do Serviço / Pacote</label>
+          <input id="mt_titulo" type="text" class="campo" required>
+        </div>
+        <div>
+          <label class="rotulo" for="mt_texto">Texto Padrão do Escopo</label>
+          <textarea id="mt_texto" rows="7" class="campo" required></textarea>
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm">Salvar Alterações</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODO DEMONSTRAÇÃO: CONVITE PARA CRIAR CONTA ===================== -->
+  <div id="modalDemo" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-end sm:items-center justify-center sm:p-4 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 text-center" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-2xl">⚡</div>
+      <h3 class="text-lg font-bold text-slate-900">Crie sua conta grátis para assinar</h3>
+      <p class="text-sm text-slate-600">No modo de demonstração não é possível assinar um plano. Crie uma conta em menos de 1 minuto: suas propostas ficam salvas na nuvem e você pode usar em qualquer aparelho.</p>
+      <div class="flex flex-col sm:flex-row gap-2 pt-2">
+        <button onclick="fecharModal('modalDemo')" class="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Continuar testando</button>
+        <button onclick="irParaCadastro()" class="flex-1 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold">Criar conta grátis</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CHECKOUT PIX ===================== -->
+  <div id="modalCheckout" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-end sm:items-center justify-center sm:p-4 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-5 sm:my-8" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="txtPlanoCheckout" class="text-base font-bold text-slate-900">Assinar Plano PRO</h3>
+          <p id="txtValorCheckout" class="text-xs text-indigo-600 font-bold">R$ 29,90</p>
+        </div>
+        <button onclick="fecharCheckout()" class="font-bold text-slate-400 hover:text-slate-600" aria-label="Fechar">✕</button>
+      </div>
+
+      <!-- Pagamento confirmado (modo automático) -->
+      <div id="checkoutSucesso" class="hidden text-center space-y-3 py-4">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl">✓</div>
+        <h4 class="text-lg font-bold text-slate-900">Pagamento confirmado!</h4>
+        <p class="text-sm text-slate-600">Seu plano PRO já está ativo. Aproveite propostas ilimitadas, com o seu logotipo e sem marca d'água.</p>
+        <button onclick="fecharCheckout()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm">Começar a usar</button>
+      </div>
+
+      <div id="checkoutPagamento" class="space-y-4">
+        <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 text-center space-y-3">
+          <p class="text-[11px] font-bold text-indigo-900 uppercase tracking-wider">Pagamento Instantâneo via PIX</p>
+          <div class="bg-white p-3 rounded-2xl inline-block border border-indigo-200 shadow-sm">
+            <div id="qrCodePixContainer" class="w-40 h-40 flex items-center justify-center mx-auto">
+              <span class="text-xs text-slate-400">Gerando QR Code...</span>
+            </div>
+          </div>
+          <p id="txtInstrucaoPix" class="text-[11px] text-slate-600">Abra o app do seu banco e escaneie a imagem acima ou use o Pix Copia e Cola abaixo.</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold text-slate-600 uppercase" for="inputPixCopiaCola">Pix Copia e Cola</label>
+          <div class="flex gap-2">
+            <input id="inputPixCopiaCola" type="text" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono text-slate-600 outline-none truncate">
+            <button id="btnCopiarPix" onclick="copiarPixCopiaCola()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition shadow-sm whitespace-nowrap">Copiar Código</button>
+          </div>
+        </div>
+
+        <div id="statusPagamentoAuto" class="hidden items-center justify-center gap-2 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl py-2.5">
+          <span class="inline-block w-3 h-3 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></span>
+          <span>Aguardando o pagamento. O plano é liberado sozinho assim que o Pix cair.</span>
+        </div>
+
+        <button onclick="confirmarPagamentoReal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2">
+          <span>💬</span> <span id="txtBtnConfirmarPix">Já realizei o pagamento via Pix</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="areaImpressao"></div>
+
+  <!-- ===================== ARQUIVOS JS ===================== -->
+  <script src="js/auth.js"></script>
+  <script src="js/documento.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/clientes.js"></script>
+  <script src="js/relatorios.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/planos.js"></script>
+  <script src="js/qrcode.js"></script>
+  <script src="js/legal.js"></script>
+  <script src="js/idiomas.js"></script>
+  <script src="js/tema.js"></script>
+  <script src="js/animacao.js"></script>
+</body>
+</html>
