@@ -66,4 +66,4 @@ js/animacao.js    # tutorial e assistente
 
 ## Autor
 
-**Vinícius Lisboa** · [LinkedIn](https://www.linkedin.com/in/vinicius-lisboa-a5435344a/) · [GitHub](https://github.com/viniciuslisboa-dev) · vinicius.lisboa.dev@gmail.com
+**Vinicius Gabriel Lisboa Silva** · [LinkedIn](https://www.linkedin.com/in/viniciuslisboa-dev/) · [GitHub](https://github.com/viniciuslisboa-dev) · vinicius.lisboa.dev@gmail.com
